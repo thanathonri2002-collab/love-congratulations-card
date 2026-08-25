@@ -1,7 +1,7 @@
-﻿
+
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
-<head runat="server">
+<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Love is in the Air</title>
@@ -669,12 +669,55 @@
         .top-bouquet span:nth-child(8) { left: 205px; bottom: 21px; color: #ff82b0; font-size: 58px; }
         .top-bouquet span:nth-child(9) { right: 7px; bottom: 15px; color: #80c99f; font-size: 52px; }
 
+        .heart-area {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: min(440px, 100%);
+        }
+
+        .pin-label {
+            position: absolute;
+            top: 46%;
+            color: #ee72ef;
+            font-family: "Segoe Print", "Comic Sans MS", cursive;
+            font-size: clamp(35px, 5vw, 58px);
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: .02em;
+            text-shadow: 0 5px 8px rgba(198, 68, 181, .2);
+        }
+
+        .pin-left { left: 20px; transform: translateY(-50%) rotate(-19deg); }
+        .pin-right { right: 20px; transform: translateY(-50%) rotate(19deg); }
+
         .main-heart {
+            position: relative;
+            z-index: 0;
+            display: inline-block;
             font-size: clamp(100px, 18vw, 180px);
             line-height: .85;
             color: var(--deep-pink);
-            filter: drop-shadow(0 12px 10px rgba(246, 80, 145, .24));
+            background: none;
+            -webkit-text-fill-color: var(--deep-pink);
+            filter: drop-shadow(0 11px 8px rgba(246, 80, 145, .28));
+            isolation: isolate;
             animation: beat 1.25s ease-in-out infinite, float 3.8s ease-in-out infinite;
+        }
+
+        .main-heart::before {
+            content: "♥";
+            position: absolute;
+            z-index: -1;
+            inset: 0;
+            color: #a70d4f;
+            -webkit-text-fill-color: #a70d4f;
+            filter: drop-shadow(0 4px 3px rgba(105, 0, 38, .27));
+            transform: translate(5px, 10px);
+        }
+
+        .main-heart::after {
+            display: none;
         }
 
         h1 {
@@ -761,12 +804,19 @@
             .gift-scene.opened .gift-box { transform: translateX(-50%) translateY(120px) scale(.68); }
             .bouquet-left { left: -23px; }
             .bouquet-right { right: -23px; }
+            .pin-left { left: 0; }
+            .pin-right { right: 0; }
             p { font-size: 15px; }
         }
     </style>
 </head>
 <body>
-    
+        <audio id="pianoSound" autoplay loop preload="auto">
+            <source src="Sound/piano.mp3" type="audio/mpeg" />
+        </audio>
+        <audio id="celebrationSound" preload="auto">
+            <source src="Sound/celebration.mp3" type="audio/mpeg" />
+        </audio>
         <main class="sky">
             <div class="cloud cloud-one"></div>
             <div class="cloud cloud-two"></div>
@@ -826,7 +876,11 @@
                     <div class="card-decor ribbon ribbon-top" aria-hidden="true">🎀</div>
                     <div class="card-decor bouquet bouquet-left" aria-hidden="true"><span>❀</span><span>✿</span><span>✦</span></div>
                     <div class="card-decor bouquet bouquet-right" aria-hidden="true"><span>❀</span><span>✿</span><span>✦</span></div>
-                    <div class="main-heart" aria-hidden="true">♥</div>
+                    <div class="heart-area" aria-label="PIN love PIN">
+                        <span class="pin-label pin-left">PIN</span>
+                        <div class="main-heart" aria-hidden="true">♥</div>
+                        <span class="pin-label pin-right">PIN</span>
+                    </div>
                     <h1>Congratulations</h1>
                     <p>ขอให้มีความสุข และสนุกกับงานใหม่นะคะ</p>
                 </section>
@@ -836,11 +890,56 @@
         (function () {
             var scene = document.getElementById('giftScene');
             var bow = document.getElementById('giftBow');
+            var piano = document.getElementById('pianoSound');
+            var celebration = document.getElementById('celebrationSound');
+            var celebrationStopTimer;
+            var celebrationFadeTimer;
+            var celebrationBaseVolume = .72;
+
+            piano.volume = .32;
+            celebration.volume = celebrationBaseVolume;
+
+            function startPiano() {
+                piano.play().catch(function () {
+                    // Browsers can require a user interaction before allowing sound.
+                });
+            }
+
+            startPiano();
+            document.addEventListener('pointerdown', startPiano, { once: true });
+
+            function fadeOutCelebration() {
+                var fadeStartedAt = Date.now();
+                var fadeDuration = 2000;
+
+                window.clearInterval(celebrationFadeTimer);
+                celebrationFadeTimer = window.setInterval(function () {
+                    var progress = Math.min((Date.now() - fadeStartedAt) / fadeDuration, 1);
+                    celebration.volume = celebrationBaseVolume * (1 - progress);
+
+                    if (progress === 1) {
+                        window.clearInterval(celebrationFadeTimer);
+                        celebration.pause();
+                        celebration.currentTime = 0;
+                        celebration.volume = celebrationBaseVolume;
+                    }
+                }, 50);
+            }
 
             bow.addEventListener('click', function () {
                 scene.classList.add('opened');
                 document.querySelector('.sky').classList.add('celebrating');
                 bow.setAttribute('aria-expanded', 'true');
+                startPiano();
+                window.clearTimeout(celebrationStopTimer);
+                window.clearInterval(celebrationFadeTimer);
+                celebration.pause();
+                celebration.currentTime = 0;
+                celebration.volume = celebrationBaseVolume;
+                celebration.play().catch(function () {
+                    // The bow click normally provides the required user interaction.
+                });
+                celebrationStopTimer = window.setTimeout(fadeOutCelebration, 6000);
             });
         }());
     </script>
